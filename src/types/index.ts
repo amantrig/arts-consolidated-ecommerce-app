@@ -47,6 +47,15 @@ export interface ProductsResponse {
   limit: number;
 }
 
+export interface PaginationInfo {
+  currentPage: number;
+  totalPages: number;
+  totalItems: number;
+  itemsPerPage: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
 export interface CartItem {
   id: number;
   title: string;
