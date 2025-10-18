@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Container, 
   Grid, 
@@ -13,96 +13,68 @@ import {
   Pagination,
   Stack,
   Chip,
+  Backdrop,
 } from '@mui/material';
 import { Search, FilterList } from '@mui/icons-material';
-import { Product, ProductsResponse, PaginationInfo } from '@/types';
-import { fetchProducts, fetchProductsByPage, searchProducts, getPaginationInfo } from '@/utils/api';
+import { PaginationInfo } from '@/types';
+import { useProductsByPage, useSearchProducts } from '@/hooks/useProducts';
+import { getPaginationInfo } from '@/utils/api';
 import ProductCard from '@/components/ProductCard';
 
 export default function Home() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchLoading, setSearchLoading] = useState(false);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [paginationInfo, setPaginationInfo] = useState<PaginationInfo | null>(null);
-  const [isSearchMode, setIsSearchMode] = useState(false);
   const [pageLoading, setPageLoading] = useState(false);
   
-  const itemsPerPage = 30;
+  const itemsPerPage = 20;
 
+
+
+  // Debounce search query
   useEffect(() => {
-    loadProducts(currentPage);
-  }, [currentPage]);
-
-  const loadProducts = useCallback(async (page: number = 1) => {
-    try {
-      // Show main loading for initial load, page loading for pagination
-      if (page === 1) {
-        setLoading(true);
-      } else {
-        setPageLoading(true);
-      }
-      setError(null);
-      setIsSearchMode(false);
-      const response = await fetchProductsByPage(page, itemsPerPage);
-      setProducts(response.products);
-      setPaginationInfo(getPaginationInfo(response, page));
-    } catch (err) {
-      setError('Failed to load products. Please try again later.');
-      console.error('Error loading products:', err);
-    } finally {
-      setLoading(false);
-      setPageLoading(false);
-    }
-  }, [itemsPerPage]);
-
-  const handleSearch = async (query: string) => {
-    if (!query.trim()) {
-      setIsSearchMode(false);
-      setCurrentPage(1);
-      loadProducts(1);
-      return;
-    }
-
-    try {
-      setSearchLoading(true);
-      setError(null);
-      setIsSearchMode(true);
-      const response = await searchProducts(query);
-      setProducts(response.products);
-      setPaginationInfo(getPaginationInfo(response, 1));
-      setCurrentPage(1);
-    } catch (err) {
-      setError('Failed to search products. Please try again.');
-      console.error('Error searching products:', err);
-    } finally {
-      setSearchLoading(false);
-    }
-  };
-
-  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const query = event.target.value;
-    setSearchQuery(query);
-  };
-
-  // Debounced search effect
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      handleSearch(searchQuery);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
     }, 500);
 
-    return () => clearTimeout(timeoutId);
+    return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const handlePageChange = (event: React.ChangeEvent<unknown>, page: number) => {
-    if (pageLoading) return; // Prevent page changes while loading
+  // Determine if we're in search mode
+  const isSearchMode = debouncedSearch.trim().length > 0;
+
+  // Use appropriate query based on search mode
+  const productsQuery = useProductsByPage(currentPage, itemsPerPage);
+  const searchQueryResults = useSearchProducts(debouncedSearch);
+
+  // Select the appropriate query result
+  const activeQuery = isSearchMode ? searchQueryResults : productsQuery;
+
+  const handlePageChange = async (event: React.ChangeEvent<unknown>, page: number) => {
+    if (pageLoading || isSearchMode) return;
+    
+    setPageLoading(true);
     setCurrentPage(page);
+    
+    // Scroll to top
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    
+    // Add a small delay to show loading state
+    setTimeout(() => {
+      setPageLoading(false);
+    }, 300);
   };
 
-  if (loading) {
+  const handleClearSearch = () => {
+    setSearchQuery('');
+    setDebouncedSearch('');
+    setCurrentPage(1);
+  };
+
+  // Calculate pagination info
+  const paginationInfo = activeQuery.data ? getPaginationInfo(activeQuery.data, currentPage) : null;
+
+  if (activeQuery.isLoading && !pageLoading) {
     return (
       <Container maxWidth="lg" sx={{ py: 4 }}>
         <Box display="flex" justifyContent="center" alignItems="center" minHeight="50vh">
@@ -112,27 +84,43 @@ export default function Home() {
     );
   }
 
+  if (activeQuery.isError) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4 }}>
+        <Alert severity="error" sx={{ mb: 3 }}>
+          Error loading products: {activeQuery.error?.message || 'Something went wrong'}
+        </Alert>
+      </Container>
+    );
+  }
+
+  const products = activeQuery.data?.products || [];
+
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Box sx={{ mb: 4 }}>
-        <Typography variant="h3" component="h1" gutterBottom sx={{ fontWeight: 'bold', textAlign: 'center' }}>
-          Welcome to Our Store
-        </Typography>
-        <Typography variant="h6" color="text.secondary" sx={{ textAlign: 'center', mb: 3 }}>
-          Discover amazing products at great prices
-        </Typography>
-        
+    <>
+      <Container maxWidth="lg" sx={{ py: 4 }}>
+        {/* Header */}
+        <Box sx={{ mb: 4 }}>
+          <Typography variant="h3" component="h1" gutterBottom sx={{ fontWeight: 'bold', textAlign: 'center' }}>
+            Welcome to Our Store
+          </Typography>
+          <Typography variant="h6" color="text.secondary" sx={{ textAlign: 'center', mb: 3 }}>
+            Discover amazing products at great prices
+          </Typography>
+        </Box>
+
+        {/* Search Bar */}
         <Box sx={{ maxWidth: 600, mx: 'auto', mb: 4 }}>
           <TextField
             fullWidth
             variant="outlined"
             placeholder="Search for products..."
             value={searchQuery}
-            onChange={handleSearchChange}
+            onChange={(e) => setSearchQuery(e.target.value)}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  {searchLoading ? <CircularProgress size={20} /> : <Search />}
+                  {searchQueryResults.isLoading ? <CircularProgress size={20} /> : <Search />}
                 </InputAdornment>
               ),
             }}
@@ -143,100 +131,107 @@ export default function Home() {
             }}
           />
         </Box>
-      </Box>
 
-      {error && (
-        <Alert severity="error" sx={{ mb: 3 }}>
-          {error}
-        </Alert>
-      )}
-
-      {/* Results Summary */}
-      {paginationInfo && !loading && (
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-          <Stack direction="row" spacing={2} alignItems="center">
-            <Typography variant="body1" color="text.secondary">
-              Showing {products.length} of {paginationInfo.totalItems} products
-              {isSearchMode && searchQuery && (
-                <span> for &quot;{searchQuery}&quot;</span>
-              )}
-            </Typography>
-            {isSearchMode && (
-              <Chip 
+        {/* Results Info */}
+        <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+          {isSearchMode ? (
+            <Stack direction="row" spacing={2} alignItems="center">
+              <Chip
                 icon={<FilterList />}
-                label="Search Results" 
-                variant="outlined" 
-                size="small" 
+                label={`Search: "${debouncedSearch}"`}
+                onDelete={handleClearSearch}
                 color="primary"
+                variant="outlined"
               />
-            )}
-          </Stack>
-          {!isSearchMode && (
-            <Typography variant="body2" color="text.secondary">
-              Page {paginationInfo.currentPage} of {paginationInfo.totalPages}
-            </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {products.length} results found
+              </Typography>
+            </Stack>
+          ) : (
+            <>
+              <Typography variant="body1" color="text.secondary">
+                Showing {products.length} of {paginationInfo?.totalItems || 0} products
+              </Typography>
+              {paginationInfo && (
+                <Typography variant="body2" color="text.secondary">
+                  Page {paginationInfo.currentPage} of {paginationInfo.totalPages}
+                </Typography>
+              )}
+            </>
           )}
         </Box>
-      )}
 
-      {products.length === 0 && !loading && !error && (
-        <Box sx={{ textAlign: 'center', py: 8 }}>
-          <Typography variant="h6" color="text.secondary">
-            {searchQuery ? 'No products found for your search.' : 'No products available.'}
-          </Typography>
-        </Box>
-      )}
-
-      {/* Products Grid with Loading Overlay */}
-      <Box sx={{ position: 'relative' }}>
-        {pageLoading && (
-          <Box
-            sx={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              backgroundColor: 'rgba(255, 255, 255, 0.8)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 1,
-              minHeight: '400px',
-            }}
-          >
-            <CircularProgress size={40} />
+        {/* Products Grid */}
+        {products.length > 0 ? (
+          <Box sx={{ position: 'relative' }}>
+            {pageLoading && (
+              <Box
+                sx={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  zIndex: 1,
+                  minHeight: '400px',
+                }}
+              >
+                <CircularProgress size={40} />
+              </Box>
+            )}
+            
+            <Grid container spacing={3} sx={{ opacity: pageLoading ? 0.6 : 1 }}>
+              {products.map((product) => (
+                <Grid item xs={12} sm={6} md={4} lg={3} key={product.id}>
+                  <ProductCard product={product} />
+                </Grid>
+              ))}
+            </Grid>
+          </Box>
+        ) : (
+          <Box sx={{ textAlign: 'center', py: 8 }}>
+            <Typography variant="h6" color="text.secondary">
+              {isSearchMode ? 'No products found for your search.' : 'No products available.'}
+            </Typography>
           </Box>
         )}
-        
-        <Grid container spacing={3} sx={{ opacity: pageLoading ? 0.6 : 1 }}>
-          {products.map((product) => (
-            <Grid item xs={12} sm={6} md={4} lg={3} key={product.id}>
-              <ProductCard product={product} />
-            </Grid>
-          ))}
-        </Grid>
-      </Box>
 
-      {/* Pagination */}
-      {paginationInfo && paginationInfo.totalPages > 1 && !isSearchMode && !loading && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 6 }}>
-          <Pagination
-            count={paginationInfo.totalPages}
-            page={currentPage}
-            onChange={handlePageChange}
-            color="primary"
-            size="large"
-            showFirstButton
-            showLastButton
-            sx={{
-              '& .MuiPaginationItem-root': {
-                fontSize: '1rem',
-              },
-            }}
-          />
+        {/* Pagination */}
+        {!isSearchMode && paginationInfo && paginationInfo.totalPages > 1 && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 6 }}>
+            <Pagination
+              count={paginationInfo.totalPages}
+              page={currentPage}
+              onChange={handlePageChange}
+              color="primary"
+              size="large"
+              showFirstButton
+              showLastButton
+              disabled={pageLoading}
+              sx={{
+                '& .MuiPaginationItem-root': {
+                  fontSize: '1rem',
+                },
+              }}
+            />
+          </Box>
+        )}
+      </Container>
+
+      {/* Page Loading Backdrop */}
+      <Backdrop
+        sx={{ color: '#fff', zIndex: (theme) => theme.zIndex.drawer + 1 }}
+        open={pageLoading}
+      >
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <CircularProgress color="inherit" />
+          <Typography sx={{ mt: 2 }}>Loading page...</Typography>
         </Box>
-      )}
-    </Container>
+      </Backdrop>
+    </>
   );
 }

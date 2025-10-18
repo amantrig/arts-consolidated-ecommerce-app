@@ -44,7 +44,6 @@ export default function CartPage() {
   };
 
   const handleCheckout = () => {
-    // In a real app, this would redirect to a checkout process
     alert('Checkout functionality would be implemented here!');
   };
 

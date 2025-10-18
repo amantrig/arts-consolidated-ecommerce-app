@@ -24,10 +24,12 @@ A modern, responsive e-commerce web application built with Next.js, TypeScript, 
 - **Language**: TypeScript
 - **UI Library**: Material-UI (MUI) v7.3.4
 - **Styling**: Material-UI + Tailwind CSS
-- **State Management**: React Context API
+- **State Management**: React Context API + TanStack Query (React Query)
+- **Data Fetching**: TanStack Query v5 with intelligent caching
 - **Data Persistence**: localStorage
 - **API**: DummyJSON (https://dummyjson.com)
 - **Image Handling**: Next.js Image component
+- **Dev Tools**: React Query DevTools for debugging
 
 ## 📋 Prerequisites
 
@@ -137,17 +139,50 @@ The application uses React Context API for state management with the following f
 - Touch-friendly interface elements
 - Optimized images for different screen sizes
 
-## 🔄 API Integration
+## 🔄 API Integration with React Query
 
-The application integrates with the DummyJSON API:
+The application uses **TanStack Query (React Query)** for efficient data fetching and state management:
 
+### API Endpoints
 - **Products Endpoint**: `https://dummyjson.com/products`
 - **Product Details**: `https://dummyjson.com/products/{id}`
 - **Search**: `https://dummyjson.com/products/search?q={query}`
 
+### React Query Features
+- **Intelligent Caching**: 5-10 minute stale times for optimal performance
+- **Background Updates**: Fresh data without loading states
+- **Request Deduplication**: Multiple same requests = single API call
+- **Automatic Retries**: 3 retry attempts with exponential backoff
+- **DevTools Integration**: Debug queries and cache in development
+
+### Custom Hooks
+```typescript
+// Product listing with pagination
+const { data, isLoading, error } = useProductsByPage(page, pageSize);
+
+// Individual product details
+const { data: product } = useProduct(productId);
+
+// Search functionality
+const { data: searchResults } = useSearchProducts(query);
+```
+
+### Query Keys Structure
+```typescript
+productKeys = {
+  all: ['products'],
+  lists: () => ['products', 'list'],
+  list: (page, pageSize) => ['products', 'list', page, pageSize],
+  details: () => ['products', 'detail'],
+  detail: (id) => ['products', 'detail', id],
+  search: (query) => ['products', 'search', query],
+}
+```
+
 ### Error Handling
-- Network error handling with user-friendly messages
-- Loading states for all API calls
+- Comprehensive error boundaries with React Query
+- User-friendly error messages
+- Automatic retry logic with exponential backoff
 - Graceful fallbacks for missing data
 
 ## 🧪 Development Decisions & Trade-offs
@@ -206,6 +241,8 @@ npm run start
 - Image upload and management system
 - Progressive Web App (PWA) features
 - Advanced caching strategies
+- Query mutations for optimistic updates
+- Infinite scroll with React Query
 
 ## 🐛 Known Limitations
 

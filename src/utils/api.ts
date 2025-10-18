@@ -3,23 +3,17 @@ import { Product, ProductsResponse } from '@/types';
 const BASE_URL = 'https://dummyjson.com';
 
 export async function fetchProducts(limit: number = 30, skip: number = 0): Promise<ProductsResponse> {
-  try {
-    const url = new URL(`${BASE_URL}/products`);
-    url.searchParams.set('limit', limit.toString());
-    url.searchParams.set('skip', skip.toString());
-    
-    const response = await fetch(url.toString());
-    
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Error fetching products:', error);
-    throw new Error('Failed to fetch products');
+  const url = new URL(`${BASE_URL}/products`);
+  url.searchParams.set('limit', limit.toString());
+  url.searchParams.set('skip', skip.toString());
+  
+  const response = await fetch(url.toString());
+  
+  if (!response.ok) {
+    throw new Error(`Failed to fetch products: ${response.status} ${response.statusText}`);
   }
+  
+  return response.json();
 }
 
 // Helper function for page-based pagination
@@ -45,33 +39,21 @@ export function getPaginationInfo(response: ProductsResponse, currentPage: numbe
 }
 
 export async function fetchProductById(id: string): Promise<Product> {
-  try {
-    const response = await fetch(`${BASE_URL}/products/${id}`);
-    
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Error fetching product:', error);
-    throw new Error('Failed to fetch product details');
+  const response = await fetch(`${BASE_URL}/products/${id}`);
+  
+  if (!response.ok) {
+    throw new Error(`Failed to fetch product: ${response.status} ${response.statusText}`);
   }
+  
+  return response.json();
 }
 
 export async function searchProducts(query: string): Promise<ProductsResponse> {
-  try {
-    const response = await fetch(`${BASE_URL}/products/search?q=${encodeURIComponent(query)}`);
-    
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Error searching products:', error);
-    throw new Error('Failed to search products');
+  const response = await fetch(`${BASE_URL}/products/search?q=${encodeURIComponent(query)}`);
+  
+  if (!response.ok) {
+    throw new Error(`Failed to search products: ${response.status} ${response.statusText}`);
   }
+  
+  return response.json();
 }

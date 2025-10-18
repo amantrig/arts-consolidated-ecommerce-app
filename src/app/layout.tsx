@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from '@mui/material/styles';
 import { CssBaseline, Box } from '@mui/material';
 import { CartProvider } from '@/context/CartContext';
+import { QueryProvider } from '@/providers/QueryProvider';
 import Header from '@/components/Header';
 import theme from './theme';
 import "./globals.css";
@@ -32,17 +33,19 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <ThemeProvider theme={theme}>
-          <CssBaseline />
-          <CartProvider>
-            <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-              <Header />
-              <Box component="main" sx={{ flexGrow: 1 }}>
-                {children}
+        <QueryProvider>
+          <ThemeProvider theme={theme}>
+            <CssBaseline />
+            <CartProvider>
+              <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+                <Header />
+                <Box component="main" sx={{ flexGrow: 1 }}>
+                  {children}
+                </Box>
               </Box>
-            </Box>
-          </CartProvider>
-        </ThemeProvider>
+            </CartProvider>
+          </ThemeProvider>
+        </QueryProvider>
       </body>
     </html>
   );

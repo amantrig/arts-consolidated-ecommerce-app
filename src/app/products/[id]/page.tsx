@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import {
@@ -20,6 +20,7 @@ import {
   List,
   ListItem,
   ListItemText,
+  Skeleton,
 } from '@mui/material';
 import {
   ArrowBack,
@@ -29,42 +30,19 @@ import {
   LocalShipping,
   Security,
 } from '@mui/icons-material';
-import { Product } from '@/types';
-import { fetchProductById } from '@/utils/api';
+import { useProduct } from '@/hooks/useProducts';
 import { useCart } from '@/context/CartContext';
 
 export default function ProductDetails() {
   const params = useParams();
   const router = useRouter();
   const { addToCart } = useCart();
-  const [product, setProduct] = useState<Product | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
   const [addingToCart, setAddingToCart] = useState(false);
 
   const productId = params?.id as string;
-
-  useEffect(() => {
-    const loadProductData = async () => {
-      if (!productId) return;
-      
-      try {
-        setLoading(true);
-        setError(null);
-        const productData = await fetchProductById(productId);
-        setProduct(productData);
-      } catch (err) {
-        setError('Failed to load product details. Please try again later.');
-        console.error('Error loading product:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadProductData();
-  }, [productId]);
+  const { data: product, isLoading, isError, error } = useProduct(productId);
 
   const handleAddToCart = async () => {
     if (!product) return;
@@ -87,27 +65,48 @@ export default function ProductDetails() {
     }
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <Container maxWidth="lg" sx={{ py: 4 }}>
-        <Box display="flex" justifyContent="center" alignItems="center" minHeight="50vh">
-          <CircularProgress size={60} />
-        </Box>
+        <Grid container spacing={4}>
+          <Grid item xs={12} md={6}>
+            <Skeleton variant="rectangular" width="100%" height={400} />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <Skeleton variant="text" sx={{ fontSize: '2rem' }} />
+            <Skeleton variant="text" width="60%" />
+            <Skeleton variant="text" width="40%" />
+            <Box sx={{ mt: 2 }}>
+              <Skeleton variant="text" />
+              <Skeleton variant="text" />
+              <Skeleton variant="text" width="80%" />
+            </Box>
+          </Grid>
+        </Grid>
       </Container>
     );
   }
 
-  if (error || !product) {
+  if (isError) {
     return (
       <Container maxWidth="lg" sx={{ py: 4 }}>
-        <Alert severity="error" sx={{ mb: 3 }}>
-          {error || 'Product not found'}
+        <Alert severity="error" sx={{ mb: 2 }}>
+          Error loading product: {error?.message || 'Product not found'}
         </Alert>
-        <Button
-          startIcon={<ArrowBack />}
-          onClick={() => router.back()}
-          variant="outlined"
-        >
+        <Button startIcon={<ArrowBack />} onClick={() => router.back()}>
+          Go Back
+        </Button>
+      </Container>
+    );
+  }
+
+  if (!product) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4 }}>
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Product not found
+        </Alert>
+        <Button startIcon={<ArrowBack />} onClick={() => router.back()}>
           Go Back
         </Button>
       </Container>
