@@ -10,14 +10,6 @@ A modern, responsive e-commerce web application built with Next.js, TypeScript, 
 - **Shopping Cart**: Add, remove, and modify items with persistent storage
 - **Responsive Design**: Optimized for desktop, tablet, and mobile devices
 
-### Technical Features
-- **Server-Side Rendering**: Built with Next.js App Router
-- **Type Safety**: Full TypeScript implementation
-- **State Management**: React Context with localStorage persistence
-- **Modern UI**: Material-UI components with custom theming
-- **Image Optimization**: Next.js Image component for optimized loading
-- **API Integration**: DummyJSON API for product data
-
 ## 🛠️ Technology Stack
 
 - **Frontend Framework**: Next.js 15.5.6 with App Router
@@ -123,20 +115,6 @@ The application uses React Context API for state management with the following f
 - **Actions**: Add, remove, update, and clear cart items
 - **Computed Values**: Total items count and total price calculation
 
-## 🎨 UI/UX Design
-
-### Material-UI Theme
-- Custom color palette with primary blue theme
-- Consistent typography using Geist Sans font
-- Responsive breakpoints for all device sizes
-- Hover effects and smooth transitions
-
-### Responsive Design
-- Mobile-first approach
-- Flexible grid layouts
-- Touch-friendly interface elements
-- Optimized images for different screen sizes
-
 ## 🔄 API Integration
 
 The application integrates with the DummyJSON API:
@@ -151,6 +129,16 @@ The application integrates with the DummyJSON API:
 - Graceful fallbacks for missing data
 
 ## 🧪 Development Decisions & Trade-offs
+
+### Data Fetching Strategy
+**Decision**: Used native fetch API with useEffect hooks for data management
+**Reasoning**: Simple, straightforward approach using React's built-in patterns without additional dependencies
+**Benefits**: 
+- No external dependencies for data fetching
+- Full control over loading states and error handling
+- Easy to understand and maintain
+- Lightweight implementation
+**Trade-off**: More boilerplate code for loading states, error handling, and manual cache management compared to specialized libraries like TanStack Query
 
 ### State Management Choice
 **Decision**: Used React Context instead of Redux or Zustand
@@ -172,61 +160,7 @@ The application integrates with the DummyJSON API:
 **Reasoning**: Better performance and user experience with lazy loading and responsive images
 **Trade-off**: Requires configuration for external image domains
 
-## 🚀 Production Deployment
-
-### Build the Application
-```bash
-npm run build
-npm run start
-```
-
-### Environment Considerations
-- Configure image domains in `next.config.js` for production
-- Set up proper error tracking and monitoring
-- Consider implementing server-side caching for API calls
-- Add proper SEO meta tags and structured data
-
-## 🔮 Future Enhancements
-
-### Immediate Improvements
-- User authentication and user-specific carts
-- Wishlist functionality
-- Product filtering and sorting options
-- Checkout process with payment integration
-
-### Advanced Features
-- Product recommendations
-- User reviews and ratings system
-- Inventory management
-- Order history and tracking
-- Multi-language support
-
-### Technical Improvements
-- Server-side API integration with database
-- Image upload and management system
-- Progressive Web App (PWA) features
-- Advanced caching strategies
-
 ## 🐛 Known Limitations
 
 1. **Cart Persistence**: Cart data is stored in localStorage and will be lost if browser data is cleared
-2. **API Dependency**: Application relies on external DummyJSON API availability
-3. **No Authentication**: No user accounts or personalized experiences
-4. **Limited Search**: Search functionality is basic and depends on API capabilities
-5. **No Real Checkout**: Checkout process is simulated and doesn't process actual payments
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## 📄 License
-
-This project is open source and available under the [MIT License](LICENSE).
-
-## 📞 Support
-
-If you have any questions or need help with the project, please feel free to reach out or open an issue in the repository.
+2. **Limited Search**: Search functionality is basic and depends on API capabilities
